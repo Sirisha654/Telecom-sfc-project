@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: service-b-nginx
+data:
+  service-b-nginx.conf: |
+    limit_req_zone $binary_remote_addr zone=fwlimit:10m rate=5r/s;
+
+    server {
+        listen 80;
+
+        access_log /var/log/nginx/service-b-access.log;
+        error_log  /var/log/nginx/service-b-error.log warn;
+
+        location / {
+
+            # Rate limiting
+            limit_req zone=fwlimit burst=10 nodelay;
+
+            # Firewall logic (BLOCK / ALLOW)
+            if ($http_x_traffic_class != "premium") {
+                return 403;
+            }
+
+            # Forward traffic to Service-C
+            proxy_pass http://service-c;
+        }
+    }

@@ -1,0 +1,26 @@
+server {
+    listen 80;
+
+    access_log /var/log/nginx/service-b-access.log;
+    error_log  /var/log/nginx/service-b-error.log warn;
+
+    location / {
+
+        # 🔐 Rate limiting (correct place)
+        limit_req zone=fwlimit burst=10 nodelay;
+
+        # 🔥 Dynamic firewall switch
+        if ("${FIREWALL_ACTION}" = "BLOCK") {
+            return 403;
+        }
+
+        # 🧠 DPI rule
+        if ($http_x_traffic_class != "premium") {
+            return 403;
+        }
+
+        # 🚀 Forward only if allowed
+        proxy_pass http://service-c;
+    }
+}
+
